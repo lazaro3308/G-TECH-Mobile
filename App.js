@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable,
-  RefreshControl, SafeAreaView, ScrollView, StatusBar, StyleSheet,
+  RefreshControl, ScrollView, StatusBar, StyleSheet,
   Text, TextInput, View,
 } from "react-native";
 import {
@@ -64,7 +64,7 @@ function TicketCard({ ticket, onPress }) {
   );
 }
 
-export default function App() {
+function AppContent() {
   const [user, setUser] = useState(null);
   const [screen, setScreen] = useState("login");
   const [busy, setBusy] = useState(true);
@@ -326,3 +326,11 @@ const styles = StyleSheet.create({
   historyBody: { flex: 1 },
   historyMessage: { color: "#E6ECE7", fontSize: 13, marginBottom: 5, lineHeight: 19 }
 });
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
+  );
+}
