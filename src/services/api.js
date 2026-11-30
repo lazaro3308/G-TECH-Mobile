@@ -1,0 +1,114 @@
+import * as SecureStore from "expo-secure-store";
+
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
+const TOKEN_KEY = "gtech_mobile_access_token";
+
+export async function saveAccessToken(token) {
+  if (typeof token !== "string" || token.length < 20) {
+    throw new Error("A API não retornou uma sessão válida para o aplicativo.");
+  }
+  await SecureStore.setItemAsync(TOKEN_KEY, token);
+}
+
+export async function getAccessToken() {
+  return SecureStore.getItemAsync(TOKEN_KEY);
+}
+
+export async function clearAccessToken() {
+  await SecureStore.deleteItemAsync(TOKEN_KEY);
+}
+
+async function request(path, { method = "GET", body, token, mobileAuth = false } = {}) {
+  if (!API_URL) throw new Error("Configure EXPO_PUBLIC_API_URL antes de iniciar o aplicativo.");
+
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        ...(mobileAuth ? { "X-Client-Type": "mobile" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch {
+    throw new Error("Não foi possível conectar à G-TECH. Verifique a URL da API e sua conexão.");
+  }
+
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 401) {
+      await clearAccessToken();
+      throw new Error("Sua sessão expirou. Entre novamente.");
+    }
+    throw new Error(data.mensagem || "Ocorreu um erro ao comunicar com a G-TECH.");
+  }
+  return data;
+}
+
+export async function login(email, senha) {
+  const data = await request("/auth/login", {
+    method: "POST",
+    body: { email: email.trim().toLowerCase(), senha, perfil: "cliente" },
+    mobileAuth: true,
+  });
+  await saveAccessToken(data.token);
+  return data.usuario;
+}
+
+export async function registerClient({ nome, email, senha, empresa, telefone }) {
+  const data = await request("/auth/register", {
+    method: "POST",
+    body: {
+      nome: nome.trim(),
+      email: email.trim().toLowerCase(),
+      senha,
+      empresa: empresa?.trim() || "",
+      telefone: telefone?.trim() || "",
+    },
+    mobileAuth: true,
+  });
+  await saveAccessToken(data.token);
+  return data.usuario;
+}
+
+export async function restoreSession() {
+  const token = await getAccessToken();
+  if (!token) return null;
+  const data = await request("/auth/me", { token });
+  return data.usuario;
+}
+
+export async function logout() {
+  const token = await getAccessToken();
+  try {
+    if (token) await request("/auth/logout", { method: "POST", token });
+  } finally {
+    await clearAccessToken();
+  }
+}
+
+export async function getTickets() {
+  const token = await getAccessToken();
+  const data = await request("/chamados", { token });
+  return data.chamados || [];
+}
+
+export async function createTicket({ titulo, categoria, prioridade, descricao }) {
+  const token = await getAccessToken();
+  const data = await request("/chamados", {
+    method: "POST",
+    token,
+    body: { titulo: titulo.trim(), categoria: categoria.trim(), prioridade, descricao: descricao.trim() },
+  });
+  return data.chamado;
+}
+
+export async function getTicketHistory(ticketId) {
+  const token = await getAccessToken();
+  const data = await request(`/chamados/${encodeURIComponent(ticketId)}/historico`, { token });
+  return data.historico || [];
+}
