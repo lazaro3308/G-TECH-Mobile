@@ -87,16 +87,46 @@ npm test
 
 ## Gerar APK Android
 
-Faça login no EAS CLI e configure o projeto:
+O perfil `preview` do EAS está configurado para gerar um APK instalável.
+
+### Preparação inicial
+
+Na pasta do projeto, use sua própria conta Expo:
 
 ```bash
 npm install -g eas-cli
 eas login
-eas build:configure
+eas init
+```
+
+O comando `eas init` vincula o repositório a um projeto Expo e grava `expo.extra.eas.projectId` no `app.json`. Salve essa alteração no GitHub.
+
+### Build local
+
+Defina a URL da API que o aplicativo deverá usar. Para distribuição, utilize uma API pública HTTPS:
+
+PowerShell:
+```powershell
+$env:EXPO_PUBLIC_API_URL="https://sua-api.example.com"
 eas build --platform android --profile preview
 ```
 
-O perfil `preview` está configurado para gerar APK. A compilação exige uma conta Expo/EAS e configuração de build.
+Linux/macOS:
+```bash
+export EXPO_PUBLIC_API_URL="https://sua-api.example.com"
+eas build --platform android --profile preview
+```
+
+### Build pelo GitHub Actions
+
+O workflow manual `.github/workflows/build-apk.yml` já está preparado. Configure no GitHub, em **Settings → Secrets and variables → Actions**:
+
+- Secret `EXPO_TOKEN`: token de acesso da sua conta Expo.
+- Variable `EXPO_PUBLIC_API_URL`: URL base da API G-TECH. Use HTTPS em produção.
+
+Depois abra **Actions → Build Android APK with EAS → Run workflow**. O EAS inicia a compilação remota usando o perfil `preview`; o APK concluído ficará disponível nos detalhes do build no painel Expo.
+
+Não envie o token Expo em mensagens, commits, arquivos `.env` ou variáveis públicas. `EXPO_PUBLIC_API_URL` é incluída no aplicativo e não deve conter credenciais nem segredos.
 
 ## Identidade visual
 
