@@ -5,6 +5,8 @@ import { validateEmail, validateLogin, validateRegistration, validateTicket } fr
 test("valida e-mail", () => {
   assert.equal(validateEmail("cliente@example.com"), true);
   assert.equal(validateEmail("email-invalido"), false);
+  assert.equal(validateEmail({}), false);
+  assert.equal(validateEmail("a".repeat(191) + "@example.com"), false);
 });
 
 test("valida login", () => {
@@ -25,4 +27,5 @@ test("valida dados básicos do chamado", () => {
   assert.ok(validateTicket({ titulo: "abc", categoria: "Hardware", descricao: "Descrição válida aqui." }));
   assert.ok(validateTicket({ titulo: "Falha", categoria: "R", descricao: "Descrição válida aqui." }));
   assert.ok(validateTicket({ titulo: "Falha", categoria: "Rede", descricao: "curto" }));
+  assert.ok(validateTicket({ titulo: "Falha válida", categoria: "Rede", descricao: 123 }));
 });
