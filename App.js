@@ -4,6 +4,7 @@ import {
   RefreshControl, ScrollView, StatusBar, StyleSheet,
   Text, TextInput, View,
 } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
   createTicket, getTicketHistory, getTickets, login, logout,
   registerClient, restoreSession,
@@ -26,6 +27,7 @@ function Field({ label, value, onChangeText, placeholder, secureTextEntry, multi
         multiline={multiline}
         keyboardType={keyboardType || "default"}
         autoCapitalize={keyboardType === "email-address" ? "none" : "sentences"}
+        autoCorrect={keyboardType !== "email-address"}
         style={[styles.input, multiline && styles.multiline]}
         selectionColor={GREEN}
       />
@@ -94,7 +96,7 @@ function AppContent() {
           if (active) setTickets(rows);
         }
       })
-      .catch(() => {})
+      .catch((e) => { if (active) setError(e.message || "Não foi possível restaurar sua sessão."); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
   }, []);
