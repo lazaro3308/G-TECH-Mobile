@@ -24,7 +24,7 @@ jobs:
 
       - name: Validate EAS project configuration
         env:
-          EXPO_PUBLIC_API_URL: \${{ vars.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
         run: |
           node - <<'NODE'
           const config = require("./app.json");
@@ -43,9 +43,9 @@ jobs:
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
-          token: \${{ secrets.EXPO_TOKEN }}
+          token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Start APK build
         run: eas build --platform android --profile preview --non-interactive --no-wait
         env:
-          EXPO_PUBLIC_API_URL: \${{ vars.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
