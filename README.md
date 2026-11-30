@@ -40,9 +40,9 @@ Copie `.env.example` para `.env` e configure `EXPO_PUBLIC_API_URL`.
 
 ### URL da API
 
-- Emulador Android: use o endereço de host indicado pela documentação do emulador, normalmente `http://10.0.2.2:3000`.
-- Celular físico na mesma rede: use o IPv4 local do computador que executa a API, por exemplo `http://192.168.0.100:3000`.
-- Produção: use uma URL pública com HTTPS.
+- Emulador Android: use o endereço do computador visto pelo emulador, normalmente `http://10.0.2.2:3000` para testes locais.
+- Celular físico: use o endereço de rede da máquina que executa a API, com ambos os dispositivos na mesma rede e o firewall permitindo a conexão.
+- APK distribuído/produção: use uma URL pública com HTTPS; não dependa de IP local nem de HTTP sem criptografia.
 
 Não use `localhost` no celular físico: nesse caso ele aponta para o próprio aparelho. Não exponha a porta do MySQL à internet.
 
@@ -64,9 +64,9 @@ O app usa as rotas já existentes no backend `TCC-G-TECH`:
 - `POST /chamados`
 - `GET /chamados/:id/historico`
 
-**Atenção:** a atualização compatível do backend está proposta no [PR #10](https://github.com/lazaro3308/TCC-G-TECH/pull/10). Ela mantém a sessão web por cookie HTTP-only e adiciona emissão de token JSON para o app, validação `Authorization: Bearer` e suporte a chamadas nativas sem abrir CORS para origens web arbitrárias.
+**Backend atualizado:** o suporte a Bearer token foi integrado à branch principal do `TCC-G-TECH` pelo [PR #10](https://github.com/lazaro3308/TCC-G-TECH/pull/10). A sessão web continua usando cookie HTTP-only; o app envia `X-Client-Type: mobile` no login/cadastro e utiliza `Authorization: Bearer` nas rotas protegidas.
 
-Até o PR #10 ser integrado à branch principal e implantado no servidor, login/cadastro e chamadas autenticadas no app não devem ser considerados prontos para uso real.
+Para usar o aplicativo com dados reais, configure `EXPO_PUBLIC_API_URL` com o endereço da API que já recebeu essa atualização. Em produção, a URL precisa usar HTTPS. O app e o site continuam compartilhando a mesma API e o mesmo banco MySQL.
 
 ## Segurança
 
