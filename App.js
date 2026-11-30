@@ -26,8 +26,8 @@ function Field({ label, value, onChangeText, placeholder, secureTextEntry, multi
         secureTextEntry={secureTextEntry}
         multiline={multiline}
         keyboardType={keyboardType || "default"}
-        autoCapitalize={keyboardType === "email-address" ? "none" : "sentences"}
-        autoCorrect={keyboardType !== "email-address"}
+        autoCapitalize={keyboardType === "email-address" || secureTextEntry ? "none" : "sentences"}
+        autoCorrect={keyboardType !== "email-address" && !secureTextEntry}
         style={[styles.input, multiline && styles.multiline]}
         selectionColor={GREEN}
       />
