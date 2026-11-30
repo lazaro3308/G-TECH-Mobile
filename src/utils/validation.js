@@ -27,7 +27,7 @@ export function validateTicket({ titulo, categoria, descricao }) {
   if (typeof categoria !== "string" || categoria.trim().length < 2 || categoria.length > 80) {
     return "A categoria deve ter entre 2 e 80 caracteres.";
   }
-  if (!descricao?.trim() || descricao.trim().length < 10 || descricao.trim().length > 4000) {
+  if (typeof descricao !== "string" || descricao.trim().length < 10 || descricao.length > 4000) {
     return "A descrição deve ter entre 10 e 4.000 caracteres.";
   }
   return null;
