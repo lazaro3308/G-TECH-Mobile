@@ -16,14 +16,14 @@ O aplicativo é um cliente separado do sistema web e consome a mesma API e o mes
 ## Tecnologias
 
 - React Native
-- Expo SDK 54
+- Expo SDK 58
 - JavaScript
 - Expo SecureStore
 - API REST do G-TECH Web
 
 ## Requisitos
 
-- Node.js LTS compatível com Expo SDK 54.
+- Node.js 22.13 ou superior, conforme os requisitos do Expo SDK 58.
 - npm.
 - Expo Go para testes iniciais ou dispositivo/emulador Android.
 - API do G-TECH Web em execução.
