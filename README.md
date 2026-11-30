@@ -64,9 +64,9 @@ O app usa as rotas já existentes no backend `TCC-G-TECH`:
 - `POST /chamados`
 - `GET /chamados/:id/historico`
 
-**Atenção:** o backend atual autentica o site por cookie HTTP-only e bloqueia requisições de escrita sem uma origem web permitida. Para o app funcionar, será necessária uma atualização compatível no backend para emitir token de acesso JSON ao cliente móvel, aceitar `Authorization: Bearer` e permitir requisições nativas sem abrir CORS para origens web arbitrárias. A sessão por cookie do site deve permanecer funcionando.
+**Atenção:** a atualização compatível do backend está proposta no [PR #10](https://github.com/lazaro3308/TCC-G-TECH/pull/10). Ela mantém a sessão web por cookie HTTP-only e adiciona emissão de token JSON para o app, validação `Authorization: Bearer` e suporte a chamadas nativas sem abrir CORS para origens web arbitrárias.
 
-Até essa atualização, a interface e o cliente de API estão preparados, mas login/cadastro e chamadas autenticadas no app não devem ser considerados integrados ou prontos para produção.
+Até o PR #10 ser integrado à branch principal e implantado no servidor, login/cadastro e chamadas autenticadas no app não devem ser considerados prontos para uso real.
 
 ## Segurança
 
