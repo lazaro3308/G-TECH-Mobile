@@ -22,6 +22,7 @@ test("valida cadastro e exige senha com tamanho mínimo", () => {
 
 test("valida dados básicos do chamado", () => {
   assert.equal(validateTicket({ titulo: "Computador lento", categoria: "Hardware", descricao: "O computador apresenta lentidão ao iniciar." }), null);
-  assert.ok(validateTicket({ titulo: "", categoria: "Hardware", descricao: "Descrição válida aqui." }));
+  assert.ok(validateTicket({ titulo: "abc", categoria: "Hardware", descricao: "Descrição válida aqui." }));
+  assert.ok(validateTicket({ titulo: "Falha", categoria: "R", descricao: "Descrição válida aqui." }));
   assert.ok(validateTicket({ titulo: "Falha", categoria: "Rede", descricao: "curto" }));
 });
