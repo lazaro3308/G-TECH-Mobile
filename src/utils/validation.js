@@ -1,0 +1,30 @@
+export function validateEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+}
+
+export function validateLogin(email, password) {
+  if (!validateEmail(email)) return "Informe um e-mail válido.";
+  if (typeof password !== "string" || password.length < 1) return "Informe sua senha.";
+  return null;
+}
+
+export function validateRegistration({ nome, email, senha, confirmarSenha }) {
+  if (typeof nome !== "string" || nome.trim().length < 2 || nome.trim().length > 120) {
+    return "Informe seu nome (de 2 a 120 caracteres).";
+  }
+  if (!validateEmail(email)) return "Informe um e-mail válido.";
+  if (typeof senha !== "string" || senha.length < 12 || senha.length > 128) {
+    return "A senha deve ter entre 12 e 128 caracteres.";
+  }
+  if (senha !== confirmarSenha) return "As senhas não coincidem.";
+  return null;
+}
+
+export function validateTicket({ titulo, categoria, descricao }) {
+  if (!titulo?.trim() || titulo.trim().length > 120) return "O título deve ter até 120 caracteres.";
+  if (!categoria?.trim() || categoria.trim().length > 80) return "Informe a categoria.";
+  if (!descricao?.trim() || descricao.trim().length < 10 || descricao.trim().length > 4000) {
+    return "A descrição deve ter entre 10 e 4.000 caracteres.";
+  }
+  return null;
+}
