@@ -1,7 +1,7 @@
 export function validateEmail(value) {
   return typeof value === "string" &&
     value.length <= 190 &&
-    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value.trim());
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
 export function validateLogin(email, password) {
