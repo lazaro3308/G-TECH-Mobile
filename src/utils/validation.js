@@ -21,8 +21,12 @@ export function validateRegistration({ nome, email, senha, confirmarSenha }) {
 }
 
 export function validateTicket({ titulo, categoria, descricao }) {
-  if (!titulo?.trim() || titulo.trim().length > 120) return "O título deve ter até 120 caracteres.";
-  if (!categoria?.trim() || categoria.trim().length > 80) return "Informe a categoria.";
+  if (typeof titulo !== "string" || titulo.trim().length < 4 || titulo.length > 160) {
+    return "O título deve ter entre 4 e 160 caracteres.";
+  }
+  if (typeof categoria !== "string" || categoria.trim().length < 2 || categoria.length > 80) {
+    return "A categoria deve ter entre 2 e 80 caracteres.";
+  }
   if (!descricao?.trim() || descricao.trim().length < 10 || descricao.trim().length > 4000) {
     return "A descrição deve ter entre 10 e 4.000 caracteres.";
   }
