@@ -6,8 +6,8 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
-  createTicket, getTicketHistory, getTickets, login, logout,
-  registerClient, restoreSession,
+  createTicket, getTeamMessages, getTicketHistory, getTickets, login, logout,
+  registerClient, restoreSession, sendTeamMessage,
 } from "./src/services/api";
 import { validateLogin, validateRegistration, validateTicket } from "./src/utils/validation";
 
@@ -83,6 +83,10 @@ function AppContent() {
   const [category, setCategory] = useState("");
   const [priority, setPriority] = useState("Normal");
   const [description, setDescription] = useState("");
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatText, setChatText] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatSending, setChatSending] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -100,6 +104,25 @@ function AppContent() {
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (screen !== "chat" || !user?.id) return undefined;
+    let active = true;
+    setChatLoading(true);
+    const refreshMessages = async () => {
+      try {
+        const result = await getTeamMessages(user.id);
+        if (active) { setChatMessages(result.mensagens || []); setError(""); }
+      } catch (e) {
+        if (active) setError(e.message || "Não foi possível carregar a conversa.");
+      } finally {
+        if (active) setChatLoading(false);
+      }
+    };
+    refreshMessages();
+    const timer = setInterval(refreshMessages, 8000);
+    return () => { active = false; clearInterval(timer); };
+  }, [screen, user?.id]);
 
   const loadTickets = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -131,6 +154,18 @@ function AppContent() {
       setTickets(await getTickets());
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
+  };
+
+  const handleSendChatMessage = async () => {
+    const mensagem = chatText.trim();
+    if (!mensagem || chatSending || !user?.id) return;
+    setChatSending(true); setError("");
+    try {
+      const created = await sendTeamMessage(user.id, mensagem);
+      setChatMessages((current) => [...current, created]);
+      setChatText("");
+    } catch (e) { setError(e.message || "Não foi possível enviar a mensagem."); }
+    finally { setChatSending(false); }
   };
 
   const handleLogout = async () => {
@@ -215,6 +250,7 @@ function AppContent() {
                   <Text style={styles.subtitle}>Abra uma solicitação ou acompanhe o andamento.</Text>
                 </View>
                 <Button title="+ Novo chamado" onPress={() => { setError(""); setScreen("create"); }} />
+                <Button title="Conversar com a equipe" onPress={() => { setError(""); setScreen("chat"); }} secondary />
                 <View style={styles.sectionHeader}>
                   <Text style={styles.sectionTitle}>Histórico de solicitações</Text>
                   <Pressable onPress={() => loadTickets()}><Text style={styles.linkText}>Atualizar</Text></Pressable>
@@ -244,6 +280,42 @@ function AppContent() {
                 <Field label="Descrição" value={description} onChangeText={setDescription} multiline placeholder="Conte os detalhes do problema..." />
                 <Button title="Enviar chamado" onPress={handleCreateTicket} disabled={busy} />
                 <Button title="Cancelar" onPress={() => setScreen("home")} secondary />
+              </>
+            ) : null}
+
+            {screen === "chat" ? (
+              <>
+                <Pressable onPress={() => { setScreen("home"); setError(""); }}><Text style={styles.linkText}>← Voltar aos chamados</Text></Pressable>
+                <Text style={styles.eyebrow}>SUPORTE G-TECH</Text>
+                <Text style={styles.heading}>Converse com a equipe.</Text>
+                <Text style={styles.subtitle}>Sua conversa fica vinculada à sua conta e pode ser respondida pela equipe técnica.</Text>
+                <View style={styles.chatPanel}>
+                  {chatLoading && !chatMessages.length ? <View style={styles.chatEmpty}><ActivityIndicator color={GREEN} /><Text style={styles.muted}>Carregando conversa...</Text></View> :
+                    chatMessages.length ? chatMessages.map((message, index) => {
+                      const own = Number(message.autor_id) === Number(user?.id);
+                      return (
+                        <View key={String(message.id || index)} style={[styles.chatBubble, own && styles.chatBubbleOwn]}>
+                          <Text style={styles.chatAuthor}>{own ? "Você" : (message.autor_nome || "Equipe G-TECH")}</Text>
+                          <Text style={styles.chatMessage}>{message.mensagem}</Text>
+                          <Text style={styles.chatTime}>{message.criado_em ? new Date(message.criado_em).toLocaleString("pt-BR") : ""}</Text>
+                        </View>
+                      );
+                    }) : <View style={styles.chatEmpty}><Text style={styles.emptyTitle}>Comece a conversa</Text><Text style={styles.muted}>Envie uma mensagem para falar diretamente com a equipe.</Text></View>}
+                </View>
+                <TextInput
+                  value={chatText}
+                  onChangeText={setChatText}
+                  placeholder="Escreva sua mensagem..."
+                  placeholderTextColor="#66716A"
+                  style={styles.chatInput}
+                  maxLength={2000}
+                  returnKeyType="send"
+                  blurOnSubmit
+                  onSubmitEditing={handleSendChatMessage}
+                  accessibilityLabel="Mensagem para a equipe de suporte"
+                />
+                <Text style={styles.chatHint}>Até 2.000 caracteres · as mensagens são atualizadas automaticamente</Text>
+                <Button title={chatSending ? "Enviando..." : "Enviar mensagem"} onPress={handleSendChatMessage} disabled={chatSending || !chatText.trim()} />
               </>
             ) : null}
 
@@ -326,7 +398,16 @@ const styles = StyleSheet.create({
   historyItem: { flexDirection: "row", gap: 12, marginTop: 18 },
   historyDot: { width: 9, height: 9, borderRadius: 9, backgroundColor: GREEN, marginTop: 5 },
   historyBody: { flex: 1 },
-  historyMessage: { color: "#E6ECE7", fontSize: 13, marginBottom: 5, lineHeight: 19 }
+  historyMessage: { color: "#E6ECE7", fontSize: 13, marginBottom: 5, lineHeight: 19 },
+  chatPanel: { minHeight: 220, backgroundColor: "#0B100C", borderColor: "#26342A", borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 14 },
+  chatEmpty: { flex: 1, minHeight: 190, alignItems: "center", justifyContent: "center", gap: 10 },
+  chatBubble: { alignSelf: "flex-start", maxWidth: "88%", backgroundColor: "#151C15", borderColor: "#293329", borderWidth: 1, borderRadius: 13, borderBottomLeftRadius: 3, padding: 12, marginVertical: 5 },
+  chatBubbleOwn: { alignSelf: "flex-end", backgroundColor: "#172519", borderColor: "#31532C", borderBottomLeftRadius: 13, borderBottomRightRadius: 3 },
+  chatAuthor: { color: GREEN, fontSize: 11, fontWeight: "800", marginBottom: 5 },
+  chatMessage: { color: "#E6ECE7", fontSize: 14, lineHeight: 20 },
+  chatTime: { color: "#748176", fontSize: 9, marginTop: 6, textAlign: "right" },
+  chatInput: { backgroundColor: "#101712", borderColor: "#344238", borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, color: "#F3F7F3", fontSize: 14 },
+  chatHint: { color: "#748176", fontSize: 10, marginTop: 7 }
 });
 
 export default function App() {

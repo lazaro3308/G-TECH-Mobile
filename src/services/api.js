@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || "https://gtech-demo.onrender.com").replace(/\/+$/, "");
 const TOKEN_KEY = "gtech_mobile_access_token";
 
 export async function saveAccessToken(token) {
@@ -111,4 +111,19 @@ export async function getTicketHistory(ticketId) {
   const token = await getAccessToken();
   const data = await request(`/chamados/${encodeURIComponent(ticketId)}/historico`, { token });
   return data.historico || [];
+}
+
+export async function getTeamMessages(clientId) {
+  const token = await getAccessToken();
+  return request(`/conversas/${encodeURIComponent(clientId)}/mensagens`, { token });
+}
+
+export async function sendTeamMessage(clientId, mensagem) {
+  const token = await getAccessToken();
+  const data = await request(`/conversas/${encodeURIComponent(clientId)}/mensagens`, {
+    method: "POST",
+    token,
+    body: { mensagem: mensagem.trim() },
+  });
+  return data.mensagem;
 }
