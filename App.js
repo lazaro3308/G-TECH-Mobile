@@ -7,7 +7,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
   createTicket, getTeamMessages, getTicketHistory, getTickets, login, logout,
-  registerClient, restoreSession, sendTeamMessage,
+  registerClient, restoreSession, sendTeamMessage, updateProfile,
 } from "./src/services/api";
 import { validateLogin, validateRegistration, validateTicket } from "./src/utils/validation";
 
@@ -87,6 +87,17 @@ function AppContent() {
   const [chatText, setChatText] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const [chatSending, setChatSending] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileCompany, setProfileCompany] = useState("");
+
+  useEffect(() => {
+    if (screen === "profile" && user) {
+      setProfileName(user.nome || "");
+      setProfilePhone(user.telefone || "");
+      setProfileCompany(user.empresa || "");
+    }
+  }, [screen, user]);
 
   useEffect(() => {
     let active = true;
@@ -156,6 +167,17 @@ function AppContent() {
     finally { setBusy(false); }
   };
 
+  const handleSaveProfile = async () => {
+    if (profileName.trim().length < 2) return setError("Informe seu nome completo.");
+    setBusy(true); setError("");
+    try {
+      const updated = await updateProfile({ nome: profileName, telefone: profilePhone, empresa: profileCompany });
+      setUser(updated);
+      Alert.alert("Perfil atualizado", "Suas informações foram salvas.");
+    } catch (e) { setError(e.message || "Não foi possível salvar o perfil."); }
+    finally { setBusy(false); }
+  };
+
   const handleSendChatMessage = async () => {
     const mensagem = chatText.trim();
     if (!mensagem || chatSending || !user?.id) return;
@@ -190,9 +212,9 @@ function AppContent() {
     if (validation) return setError(validation);
     setBusy(true); setError("");
     try {
-      await createTicket({ titulo: title, categoria: category, prioridade, descricao: description });
+      const created = await createTicket({ titulo: title, categoria: category, prioridade, descricao: description });
+      setTickets((current) => [created, ...current.filter((item) => String(item.id) !== String(created.id))]);
       setTitle(""); setCategory(""); setDescription(""); setPriority("Normal");
-      await loadTickets();
       setScreen("home");
       Alert.alert("Chamado enviado", "Seu chamado foi registrado na G-TECH.");
     } catch (e) { setError(e.message); }
@@ -215,7 +237,7 @@ function AppContent() {
               <Text style={styles.brandSub}>SUPORTE INTELIGENTE</Text>
             </View>
           </View>
-          {user ? <Text style={styles.userLabel}>Olá, {user.nome?.split(" ")[0]}</Text> : null}
+          {user ? <Pressable onPress={() => { setError(""); setScreen("profile"); }} style={styles.profileShortcut}><Text style={styles.userLabel}>Olá, {user.nome?.split(" ")[0]}</Text><Text style={styles.profileShortcutText}>Meu perfil →</Text></Pressable> : null}
         </View>
 
         {error ? <Pressable onPress={() => setError("")} style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></Pressable> : null}
@@ -250,6 +272,7 @@ function AppContent() {
                   <Text style={styles.subtitle}>Abra uma solicitação ou acompanhe o andamento.</Text>
                 </View>
                 <Button title="+ Novo chamado" onPress={() => { setError(""); setScreen("create"); }} />
+                <Button title="Ver meus chamados" onPress={() => { setError(""); setScreen("tickets"); }} secondary />
                 <Button title="Conversar com a equipe" onPress={() => { setError(""); setScreen("chat"); }} secondary />
                 <View style={styles.sectionHeader}>
                   <Text style={styles.sectionTitle}>Histórico de solicitações</Text>
@@ -259,6 +282,35 @@ function AppContent() {
                   <TicketCard key={String(ticket.id)} ticket={ticket} onPress={() => openHistory(ticket)} />
                 )) : <View style={styles.empty}><Text style={styles.emptyTitle}>Nenhum chamado ainda</Text><Text style={styles.muted}>Quando você abrir uma solicitação, ela aparecerá aqui.</Text></View>}
                 <Button title="Sair da conta" onPress={handleLogout} secondary />
+              </>
+            ) : null}
+
+            {screen === "tickets" ? (
+              <>
+                <Pressable onPress={() => { setScreen("home"); setError(""); }}><Text style={styles.linkText}>← Voltar ao início</Text></Pressable>
+                <Text style={styles.eyebrow}>ÁREA DO CLIENTE</Text>
+                <Text style={styles.heading}>Meus chamados.</Text>
+                <Text style={styles.subtitle}>Acompanhe suas solicitações ou abra um novo chamado.</Text>
+                <Button title="+ Abrir chamado" onPress={() => { setError(""); setScreen("create"); }} />
+                <Button title="Atualizar lista" onPress={() => loadTickets(true)} secondary disabled={refreshing} />
+                {tickets.length ? tickets.map((ticket) => (
+                  <TicketCard key={String(ticket.id)} ticket={ticket} onPress={() => openHistory(ticket)} />
+                )) : <View style={styles.empty}><Text style={styles.emptyTitle}>Nenhum chamado encontrado</Text><Text style={styles.muted}>Toque em “Abrir chamado” para enviar sua primeira solicitação.</Text></View>}
+              </>
+            ) : null}
+
+            {screen === "profile" ? (
+              <>
+                <Pressable onPress={() => { setScreen("home"); setError(""); }}><Text style={styles.linkText}>← Voltar ao início</Text></Pressable>
+                <Text style={styles.eyebrow}>MINHA CONTA</Text>
+                <Text style={styles.heading}>Meu perfil.</Text>
+                <Text style={styles.subtitle}>Confira e atualize seus dados de contato.</Text>
+                <View style={styles.profileInfo}><Text style={styles.label}>E-mail</Text><Text style={styles.profileValue}>{user.email}</Text><Text style={styles.muted}>O e-mail da conta não pode ser alterado por aqui.</Text></View>
+                <Field label="Nome completo" value={profileName} onChangeText={setProfileName} />
+                <Field label="Telefone" value={profilePhone} onChangeText={setProfilePhone} keyboardType="phone-pad" placeholder="(00) 00000-0000" />
+                <Field label="Empresa" value={profileCompany} onChangeText={setProfileCompany} placeholder="Opcional" />
+                <Button title={busy ? "Salvando..." : "Salvar alterações"} onPress={handleSaveProfile} disabled={busy} />
+                <Button title="Sair da conta" onPress={handleLogout} secondary disabled={busy} />
               </>
             ) : null}
 
@@ -358,6 +410,10 @@ const styles = StyleSheet.create({
   brand: { color: "#F3F7F3", fontWeight: "900", letterSpacing: 2, fontSize: 18 },
   brandSub: { color: GREEN, fontSize: 8, letterSpacing: 2, marginTop: 2 },
   userLabel: { color: MUTED, fontSize: 12, maxWidth: 110 },
+  profileShortcut: { alignItems: "flex-end", paddingVertical: 4 },
+  profileShortcutText: { color: GREEN, fontSize: 11, fontWeight: "700", marginTop: 3 },
+  profileInfo: { padding: 14, backgroundColor: "#101712", borderColor: "#26342A", borderWidth: 1, borderRadius: 12, marginBottom: 18 },
+  profileValue: { color: "#F3F7F3", fontSize: 15, marginBottom: 5 },
   authContent: { padding: 24, paddingTop: 46, flexGrow: 1 },
   content: { padding: 22, paddingBottom: 50 },
   eyebrow: { color: GREEN, fontSize: 10, letterSpacing: 2, fontWeight: "800", marginBottom: 12 },

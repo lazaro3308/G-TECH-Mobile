@@ -91,6 +91,16 @@ export async function logout() {
   }
 }
 
+export async function updateProfile({ nome, telefone, empresa }) {
+  const token = await getAccessToken();
+  const data = await request("/auth/profile", {
+    method: "PATCH",
+    token,
+    body: { nome: nome.trim(), telefone: telefone.trim(), empresa: empresa.trim() },
+  });
+  return data.usuario;
+}
+
 export async function getTickets() {
   const token = await getAccessToken();
   const data = await request("/chamados", { token });
