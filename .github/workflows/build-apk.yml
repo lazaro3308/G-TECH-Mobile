@@ -13,7 +13,7 @@ jobs:
     name: Build installable Android APK
     runs-on: ubuntu-latest
     env:
-      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://gtech-demo.onrender.com' }}
+      EXPO_PUBLIC_API_URL: https://gtech-demo.onrender.com
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

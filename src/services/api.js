@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || "https://gtech-demo.onrender.com").replace(/\/+$/, "");
 const TOKEN_KEY = "gtech_mobile_access_token";
+const APP_VERSION = "1.2.2";
 
 export async function saveAccessToken(token) {
   if (typeof token !== "string" || token.length < 20) {
@@ -53,9 +54,9 @@ async function request(path, { method = "GET", body, token, mobileAuth = false }
   if (!response.ok) {
     if (response.status === 401) {
       await clearAccessToken();
-      throw new Error("Sua sessão expirou. Entre novamente.");
+      throw new Error(`Sua sessão expirou. Entre novamente. (G-TECH Mobile ${APP_VERSION})`);
     }
-    throw new Error(`${data.mensagem || "Ocorreu um erro ao comunicar com a G-TECH."} (HTTP ${response.status})`);
+    throw new Error(`${data.mensagem || "Ocorreu um erro ao comunicar com a G-TECH."} (G-TECH Mobile ${APP_VERSION} · HTTP ${response.status} · API ${new URL(API_URL).host})`);
   }
   return data;
 }
