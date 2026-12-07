@@ -18,6 +18,17 @@ export async function clearAccessToken() {
   await SecureStore.deleteItemAsync(TOKEN_KEY);
 }
 
+function normalizeTicketPriority(value) {
+  const key = String(value ?? "Normal").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const priorities = {
+    baixa: "Baixa", low: "Baixa",
+    normal: "Normal", media: "Normal", medium: "Normal",
+    alta: "Alta", high: "Alta",
+    urgente: "Urgente", urgent: "Urgente",
+  };
+  return priorities[key] || "Normal";
+}
+
 async function request(path, { method = "GET", body, token, mobileAuth = false } = {}) {
   if (!API_URL) throw new Error("Configure EXPO_PUBLIC_API_URL antes de iniciar o aplicativo.");
 
@@ -44,7 +55,7 @@ async function request(path, { method = "GET", body, token, mobileAuth = false }
       await clearAccessToken();
       throw new Error("Sua sessão expirou. Entre novamente.");
     }
-    throw new Error(data.mensagem || "Ocorreu um erro ao comunicar com a G-TECH.");
+    throw new Error(`${data.mensagem || "Ocorreu um erro ao comunicar com a G-TECH."} (HTTP ${response.status})`);
   }
   return data;
 }
@@ -107,12 +118,13 @@ export async function getTickets() {
   return data.chamados || [];
 }
 
-export async function createTicket({ titulo, categoria, prioridade, descricao }) {
+export async function createTicket({ titulo, categoria, prioridade, priority, descricao }) {
   const token = await getAccessToken();
+  const normalizedPriority = normalizeTicketPriority(prioridade ?? priority);
   const data = await request("/chamados", {
     method: "POST",
     token,
-    body: { titulo: titulo.trim(), categoria: categoria.trim(), prioridade, descricao: descricao.trim() },
+    body: { titulo: titulo.trim(), categoria: categoria.trim(), prioridade: normalizedPriority, descricao: descricao.trim() },
   });
   return data.chamado;
 }
